@@ -111,6 +111,30 @@ extension WindowController: WKNavigationDelegate, WKUIDelegate {
   }
 }
 
+// MARK: - ファイルの添付
+extension WindowController {
+
+  /// `<input type="file">` が押されたときのファイル選択。
+  /// macOSのWKWebViewは、このデリゲートを実装しないと何も表示しない。
+  func webView(_ webView: WKWebView,
+               runOpenPanelWith parameters: WKOpenPanelParameters,
+               initiatedByFrame frame: WKFrameInfo,
+               completionHandler: @escaping ([URL]?) -> Void) {
+    guard let window else {
+      completionHandler(nil)
+      return
+    }
+    let panel = NSOpenPanel()
+    panel.canChooseFiles = true
+    panel.canChooseDirectories = parameters.allowsDirectories
+    panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+    // ウィンドウは最前面に固定されているので、パネルが裏に隠れないようシートで出す
+    panel.beginSheetModal(for: window) { response in
+      completionHandler(response == .OK ? panel.urls : nil)
+    }
+  }
+}
+
 // MARK: - カメラ/マイクの許諾
 extension WindowController {
 
