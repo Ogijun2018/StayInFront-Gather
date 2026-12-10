@@ -20,6 +20,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         if let fileMenu = NSApp.menu?.items.first(where: {$0.title == "Window" })?.submenu {
             fileMenu.addItem(stayInFrontMenu)
         }
+
+        // target を nil にして、レスポンダチェーン上の WindowController に届ける
+        let reloadMenu = NSMenuItem(title: "Reload Page", action: #selector(WindowController.reloadPage(_:)), keyEquivalent: "r")
+        if let viewMenu = NSApp.menu?.items.first(where: { $0.title == "View" })?.submenu {
+            viewMenu.insertItem(reloadMenu, at: 0)
+            viewMenu.insertItem(.separator(), at: 1)
+        }
     }
 
     func applicationWillTerminate(_ aNotification: Notification) {
