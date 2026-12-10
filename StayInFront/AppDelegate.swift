@@ -12,7 +12,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     var toggleMenuHandler: (() -> Void)?
 
+    /// App Nap を止めておくためのトークン。保持している間だけ有効。
+    private var noAppNapActivity: NSObjectProtocol?
+
     func applicationDidFinishLaunching(_ aNotification: Notification) {
+        // 他のアプリで作業している間に App Nap で処理が間引かれ、
+        // マイク音声の送信が途切れないようにする。
+        // .userInitiated だとMacのスリープまで止めてしまうので、スリープは許可する版を使う。
+        noAppNapActivity = ProcessInfo.processInfo.beginActivity(
+            options: [.userInitiatedAllowingIdleSystemSleep, .latencyCritical],
+            reason: "Gatherの通話でマイク音声を途切れさせないため"
+        )
+
         let stayInFrontMenu = NSMenuItem(title: "Stay in Front", action: #selector(menuClicked), keyEquivalent: "stay in front")
         stayInFrontMenu.target = self
         stayInFrontMenu.state = .on
