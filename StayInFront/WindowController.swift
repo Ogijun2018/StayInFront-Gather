@@ -66,11 +66,48 @@ class WindowController: NSWindowController {
     guard let window else { return }
     window.title = "Gather - StayInFront"
     window.contentView?.addSubview(webView)
+    // 表示するときにずらして並べる処理が、戻した位置を上書きしないよう止める。
+    shouldCascadeWindows = false
+    // webView を載せる前に大きさを変えると webView が初期の大きさのまま残るので、必ず載せたあとに戻す。
+    restoreWindowFrame()
     window.level = .floating
   }
 
   private func changeWindowLebel() {
     window?.level = window?.level == .normal ? .floating : .normal
+  }
+}
+
+// MARK: - ウインドウの大きさと位置を覚える
+// macOS の setFrameAutosaveName / setFrameUsingName は、保存したときの画面と起動直後の画面の
+// 情報が合わないと、別のモニターに置いていたウインドウをメインの画面へ移してしまう。
+// そのためウインドウの位置と大きさだけを自分で保存し、どこかの画面にかかっていればそのまま戻す。
+extension WindowController: NSWindowDelegate {
+
+  private static let windowFrameKey = "GatherMainWindowFrame"
+
+  /// 前回のウインドウの大きさと位置に戻す。保存されたものがない初回は storyboard の大きさのまま。
+  /// モニターを外したなどで、どの画面にもかからない位置なら戻さない。
+  fileprivate func restoreWindowFrame() {
+    guard let window,
+          let saved = UserDefaults.standard.string(forKey: Self.windowFrameKey) else { return }
+    let frame = NSRectFromString(saved)
+    guard !frame.isEmpty,
+          NSScreen.screens.contains(where: { $0.frame.intersects(frame) }) else { return }
+    window.setFrame(frame, display: false)
+  }
+
+  private func saveWindowFrame() {
+    guard let window else { return }
+    UserDefaults.standard.set(NSStringFromRect(window.frame), forKey: Self.windowFrameKey)
+  }
+
+  func windowDidMove(_ notification: Notification) {
+    saveWindowFrame()
+  }
+
+  func windowDidResize(_ notification: Notification) {
+    saveWindowFrame()
   }
 }
 
