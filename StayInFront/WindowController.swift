@@ -48,6 +48,11 @@ class WindowController: NSWindowController {
     )
     let configuration = WKWebViewConfiguration()
     configuration.userContentController.addUserScript(imeGuardScript)
+    // 他のアプリで作業している間、WebKitは非アクティブなWebViewの処理を間引く。
+    // 通話中にマイク音声の送信が詰まらないよう、間引きを止める。
+    if #available(macOS 14.0, *) {
+      configuration.preferences.inactiveSchedulingPolicy = .none
+    }
 
     let webView = WKWebView(frame: self.window!.contentView!.bounds, configuration: configuration)
     webView.autoresizingMask = [.width, .height]
