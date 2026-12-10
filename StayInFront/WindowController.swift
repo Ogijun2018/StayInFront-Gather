@@ -67,6 +67,11 @@ class WindowController: NSWindowController {
     window.title = "Gather - StayInFront"
     window.contentView?.addSubview(webView)
     window.level = .floating
+    // normal 以外のレベルのウインドウは、Mission Control(3本指で上スワイプ)に表示されず、
+    // 別のデスクトップへドラッグで移すこともできない。
+    // .managed を付けて、通常のウインドウと同じように Mission Control とスペースの管理対象にする。
+    window.collectionBehavior.remove(.transient)
+    window.collectionBehavior.insert(.managed)
   }
 
   private func changeWindowLebel() {
