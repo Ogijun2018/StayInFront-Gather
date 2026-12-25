@@ -10,6 +10,8 @@ import WebKit
 
 class WindowController: NSWindowController {
 
+  private var webView: WKWebView?
+
   override func windowDidLoad() {
     super.windowDidLoad()
 
@@ -56,6 +58,7 @@ class WindowController: NSWindowController {
 
     let webView = WKWebView(frame: self.window!.contentView!.bounds, configuration: configuration)
     webView.autoresizingMask = [.width, .height]
+    self.webView = webView
     // リンクのクリックをデフォルトブラウザで開くためのデリゲート設定
     webView.navigationDelegate = self
     webView.uiDelegate = self
@@ -77,6 +80,12 @@ class WindowController: NSWindowController {
     // .managed を付けて、通常のウインドウと同じように Mission Control とスペースの管理対象にする。
     window.collectionBehavior.remove(.transient)
     window.collectionBehavior.insert(.managed)
+  }
+
+  /// メニューの「Reload Page」(⌘R)から呼ばれる。
+  /// マップが真っ暗になるなど、Gatherの表示が崩れたときにページを読み込み直す。
+  @objc func reloadPage(_ sender: Any?) {
+    webView?.reload()
   }
 
   private func changeWindowLebel() {
