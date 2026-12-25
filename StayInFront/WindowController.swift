@@ -47,6 +47,7 @@ class WindowController: NSWindowController {
       forMainFrameOnly: false
     )
     let configuration = WKWebViewConfiguration()
+    configuration.userContentController.addUserScript(Self.screenShareQualityScript)
     configuration.userContentController.addUserScript(imeGuardScript)
 
     let webView = WKWebView(frame: self.window!.contentView!.bounds, configuration: configuration)
@@ -157,3 +158,61 @@ extension WindowController {
   }
 }
 
+// MARK: - 画面共有の画質
+extension WindowController {
+
+  /// 画面共有の映像がぼやけて相手に届く問題への対処。
+  /// Safari 26系までのWebKitは、画面共有をカメラ映像と同じ扱いで送信するため、
+  /// 回線や負荷に応じて解像度が下げられ、文字が読めなくなる。
+  /// 画面共有を送信するときだけ「解像度を優先する」設定を付け、解像度が下がらないようにする。
+  /// Safari 27のWebKitで修正済み: https://bugs.webkit.org/show_bug.cgi?id=312472
+  fileprivate static let screenShareQualityScript = WKUserScript(
+    source: """
+          (function () {
+              if (!window.RTCPeerConnection || !window.RTCRtpSender) { return; }
+
+              function keepResolution(sender, track) {
+                  try {
+                      // displaySurface を持つのは画面共有のトラックだけ。カメラの映像には何もしない
+                      if (!track || track.kind !== 'video' || !track.getSettings().displaySurface) { return; }
+                      var parameters = sender.getParameters();
+                      parameters.degradationPreference = 'maintain-resolution';
+                      sender.setParameters(parameters).catch(warn);
+                  } catch (e) {
+                      // 設定に失敗しても、画面共有そのものは続けられるようにする
+                      warn(e);
+                  }
+              }
+
+              function warn(e) {
+                  console.warn('[StayInFront] failed to set degradationPreference', e);
+              }
+
+              var addTransceiver = RTCPeerConnection.prototype.addTransceiver;
+              RTCPeerConnection.prototype.addTransceiver = function (track) {
+                  var transceiver = addTransceiver.apply(this, arguments);
+                  keepResolution(transceiver.sender, track);
+                  return transceiver;
+              };
+
+              var addTrack = RTCPeerConnection.prototype.addTrack;
+              RTCPeerConnection.prototype.addTrack = function (track) {
+                  var sender = addTrack.apply(this, arguments);
+                  keepResolution(sender, track);
+                  return sender;
+              };
+
+              var replaceTrack = RTCRtpSender.prototype.replaceTrack;
+              RTCRtpSender.prototype.replaceTrack = function (track) {
+                  var sender = this;
+                  return replaceTrack.apply(this, arguments).then(function (result) {
+                      keepResolution(sender, track);
+                      return result;
+                  });
+              };
+          })();
+          """,
+    injectionTime: .atDocumentStart,
+    forMainFrameOnly: false
+  )
+}
